@@ -172,12 +172,19 @@ DEVICE MomentBoundResult compute_moment_bound(MomentBoundParams<Float> const& pa
 		Float m1 = m[1];
 		Float m2 = m[2];
 
+		// Check whether the Hankel matrix is positive definite (= moment vector is strictly positive)
+		Float det = m0 * m2 - m1 * m1;
+		if (!(m0 > 0 && det > 0)) [[unlikely]]
+		{
+			return MomentBoundResult::NotPositive;
+		}
+
 		// The root of the polynomial Pn is y = m1/m0 (= the singularity)
 		Float a = m0 * eta - m1;
 		Float b = m1 * eta - m2;
 		Float denom = eta * a - b;
 
-		Float w0 = (m0 * m2 - m1 * m1) / denom;
+		Float w0 = det / denom;
 		Float w1 = a * a / denom;
 
 		Float bound_ = params.overestimation_weight * w0;
