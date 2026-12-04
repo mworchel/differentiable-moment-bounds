@@ -172,7 +172,7 @@ DEVICE MomentBoundResult compute_moment_bound(MomentBoundParams<Float> const& pa
 		Float m1 = m[1];
 		Float m2 = m[2];
 
-		// The root of the polynomial Pn is y = m1/m0;
+		// The root of the polynomial Pn is y = m1/m0 (= the singularity)
 		Float a = m0 * eta - m1;
 		Float b = m1 * eta - m2;
 		Float denom = eta * a - b;
@@ -182,14 +182,14 @@ DEVICE MomentBoundResult compute_moment_bound(MomentBoundParams<Float> const& pa
 
 		Float bound_ = params.overestimation_weight * w0;
 
-		// The other root of the canonical representation is
-		// x1 = (m1 * eta - m2) / (m0 * eta - m1) = b / a
-		// so w1 is added to the bound if 
-		//        x1 < eta
-		// <=> b / a < eta 
-		// <=> b < eta * a
-		// TODO: Could use the singularity m1/m0 for the comparison (similar to VSM)
-		if (b < eta * a)
+		// The singularity at m1/m0 separates the two roots.
+		// If the query point (`eta`) is larger than the singularity,
+		// the other root is smaller than eta, and its
+		// weight (`w1`) contributes to the bound.
+		// This gives a condition in `a`:
+		//   eta > m1/m0  <=>  eta * m0 - m1 > 0  <=>  a > 0
+		// Note: this is essentially the VSM `eta > mean` check.
+		if (a > 0)
 			bound_ += w1;
 
 		*bound = bound_;
@@ -197,6 +197,8 @@ DEVICE MomentBoundResult compute_moment_bound(MomentBoundParams<Float> const& pa
 		if (roots_out)
 		{
 			roots_out[0] = eta;
+			// The other root of the canonical representation is
+			//   x1 = (m1 * eta - m2) / (m0 * eta - m1) = b / a
 			roots_out[1] = b / a;
 		}
 
